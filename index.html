@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SAM-fast ai chat</title>
+<link rel="manifest" href="/manifest.json"><link rel="icon" href="/icon-192.png"><meta name="theme-color" content="#6a3df0">
+<style>
+:root{--bg:#f6f4fb;--card:#fff;--ink:#1d1830;--mut:#6d6785;--line:#e3def0;--acc:#6a3df0;--onacc:#fff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121020;--card:#1d1a30;--ink:#efecfa;--mut:#a39dbf;--line:#322d4d;--acc:#8b66ff}}
+:root[data-theme=dark]{--bg:#121020;--card:#1d1a30;--ink:#efecfa;--mut:#a39dbf;--line:#322d4d;--acc:#8b66ff}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,"Noto Sans Bengali",sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 14px}
+button.pri{background:var(--acc);border-color:var(--acc);color:var(--onacc)}
+input,select,textarea{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
+label{display:block;margin:12px 0 4px;color:var(--mut);font-size:14px}
+label.ck{display:flex;gap:8px;align-items:center;color:var(--ink)}label.ck input{width:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>.page{max-width:560px;margin:auto;padding:20px;height:100%;overflow:auto}.page h1{margin:8px 0 0;color:var(--acc)}.err{color:#d33;font-size:14px}</style>
+<section id="pick" class="page" hidden>
+<h1>SAM-fast ai chat</h1>
+<p>Choose your language · ভাষা বেছে নাও</p>
+<div id="langs" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"></div>
+</section>
+
+<section id="start" class="page" hidden>
+<h1>SAM-fast ai chat</h1>
+<p data-t="tag">তোমার কথা শোনার আর পড়ায় পাশে থাকার AI সঙ্গী।</p>
+<label for="uname" data-t="uname">তোমার নাম</label><input id="uname" maxlength="30">
+<label for="pname" data-t="pname">সঙ্গীর নাম</label><input id="pname" maxlength="30" value="SAM">
+<label for="role" data-t="role">সঙ্গীর রোল</label><select id="role"></select>
+<label class="ck"><input type="checkbox" id="age"> <span data-t="age">আমার বয়স ১৮ বা তার বেশি</span></label>
+<p data-t="disc" style="font-size:13px;color:var(--mut)">এটি AI, মানুষ বা থেরাপিস্ট নয়। ভুল করতে পারে।</p>
+<p class="err" id="serr"></p>
+<button class="pri" id="go" data-t="go">শুরু করি</button>
+</section>
+
+<style>#chat{display:flex;flex-direction:column;height:100%;max-width:720px;margin:auto}header{display:flex;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}header div{flex:1;min-width:0}header small{display:block;color:var(--mut)}
+#log{flex:1;overflow:auto;padding:12px}.m{text-align:start;unicode-bidi:plaintext;max-width:85%;width:fit-content;padding:9px 13px;border-radius:16px;margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}.assistant{background:var(--card);border:1px solid var(--line)}.user{background:var(--acc);color:var(--onacc);margin-inline-start:auto}
+#chips{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px 12px 0}#chips button{font-size:14px}form button{padding:8px 12px;align-self:stretch}#mic.on{background:#d33;color:#fff}form{display:flex;gap:8px;padding:8px 12px 12px}form textarea{resize:none}#note{color:var(--mut);font-size:13px;padding:0 12px}</style>
+<section id="chat" hidden>
+<header><div><b id="title"></b><small id="sub"></small></div><button id="new" data-t="newc">নতুন চ্যাট</button><button id="openSet" aria-label="সেটিংস">⚙️</button></header>
+<div id="log" aria-live="polite"></div>
+<div id="note"></div>
+<div id="chips" hidden></div>
+<form id="form"><button type="button" id="menu" aria-label="menu" aria-expanded="false">✨</button><button type="button" id="mic" aria-label="voice">🎤</button><textarea id="box" rows="2" dir="auto" placeholder="কিছু লেখো..." aria-label="মেসেজ"></textarea><button class="pri" id="send">পাঠাও</button></form>
+</section>
+
+<style>#mem li{margin:4px 0}#mem button{padding:0 8px;margin-left:6px}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}</style>
+<section id="set" class="page" hidden>
+<div class="row" style="margin:0;justify-content:space-between;align-items:center"><h1 data-t="settings">সেটিংস</h1><button class="pri" id="close" data-t="done">হয়ে গেছে</button></div>
+<label for="theme" data-t="theme">চেহারা</label><select id="theme"><option value="" data-t="auto">ফোনের মতো</option><option value="light" data-t="light">লাইট</option><option value="dark" data-t="dark">ডার্ক</option></select>
+<label for="lang" data-t="lang">ভাষা</label><select id="lang"></select>
+<label for="len" data-t="len">উত্তরের ধরন</label><select id="len"><option value="short" data-t="short">ছোট</option><option value="long" data-t="long">বিস্তারিত</option></select>
+<label for="custom" data-t="custom">তোমার পছন্দ (সঙ্গী কীভাবে কথা বলবে)</label><textarea id="custom" rows="3" maxlength="600"></textarea>
+<label for="spname" data-t="pname">সঙ্গীর নাম</label><input id="spname" maxlength="30">
+<label for="srole" data-t="role">রোল</label><select id="srole"></select>
+<label class="ck"><input type="checkbox" id="memon"> <span data-t="memon">মেমরি চালু</span></label>
+<label class="ck"><input type="checkbox" id="voice"> <span data-t="voice">উত্তর পড়ে শোনাও</span></label>
+<label data-t="saved">যা মনে রেখেছে</label><ul id="mem"></ul>
+<div class="row" style="flex-wrap:nowrap"><input id="memin" placeholder="What do you want to save in my mind?" aria-label="What do you want to save in my mind?"><button id="memadd" data-t="add">যোগ</button></div>
+<div class="row"><button id="wipe" data-t="wipe">সব মুছে ফেলো</button></div>
+<p data-t="priv" id="wmsg" style="font-size:13px;color:var(--mut)">চ্যাট ও মেমরি এই ফোনে থাকে। উত্তর বানাতে সেগুলো Google Gemini-তে পাঠানো হয়; Google-এর লোক তা দেখতে পারে। গোপন তথ্য লিখবে না।</p>
+</section>
+
+<script>
+const $=id=>document.getElementById(id);
+const ROLES=["বন্ধু","প্রেমিকা","প্রেমিক","পড়ার সঙ্গী","বড় ভাই","বড় আপু"];
+const LANGS={bn:["বাংলা","Bangla"],en:["English","English"],hi:["हिन्दी","Hindi"],ur:["اردو","Urdu"],ar:["العربية","Arabic"],es:["Español","Spanish"]};
+const KEYS="tag uname pname role age disc go newc settings done theme auto light dark lang len short long custom memon voice saved add wipe priv sure type send stop think hi noai rate denied fail none needname needage nomic".split(" ");
+const T={
+bn:["তোমার কথা শোনার আর পড়ায় পাশে থাকার AI সঙ্গী।","তোমার নাম","সঙ্গীর নাম","সঙ্গীর রোল","আমার বয়স ১৮ বা তার বেশি","এটি AI, মানুষ বা থেরাপিস্ট নয়। ভুল করতে পারে।","শুরু করি","নতুন চ্যাট","সেটিংস","হয়ে গেছে","চেহারা","ফোনের মতো","লাইট","ডার্ক","ভাষা","উত্তরের ধরন","ছোট","বিস্তারিত","তোমার পছন্দ (সঙ্গী কীভাবে কথা বলবে)","মেমরি চালু","উত্তর পড়ে শোনাও","যা মনে রেখেছে","যোগ","সব মুছে ফেলো","চ্যাট ও মেমরি এই ফোনে থাকে। উত্তর বানাতে সেগুলো Google Gemini-তে পাঠানো হয়; Google-এর লোক তা দেখতে পারে। গোপন তথ্য লিখবে না।","নিশ্চিত? আবার চাপো","কিছু লেখো...","পাঠাও","থামাও","ভাবছি...","হাই {u}! আমি {p}, একটা AI। আজ কেমন আছো?","AI-এর সাথে যুক্ত হওয়া যাচ্ছে না। ইন্টারনেট দেখো।","সীমা শেষ বা খুব দ্রুত পাঠানো হচ্ছে। একটু পরে চেষ্টা করো।","AI ব্যবহারের অনুমতি দেওয়া হয়নি।","উত্তর আনা গেল না। আবার চেষ্টা করো।","এখনো কিছু নেই।","তোমার নাম লেখো।","এই অ্যাপ শুধু ১৮+ এর জন্য।","এখানে ভয়েস ইনপুট চলছে না। Chrome ব্রাউজারে খোলো, অথবা কীবোর্ডের 🎤 চাপো।"],
+en:["An AI companion to listen and help you study.","Your name","Companion's name","Companion's role","I am 18 or older","This is an AI, not a person or therapist. It can make mistakes.","Start","New chat","Settings","Done","Appearance","Same as phone","Light","Dark","Language","Reply length","Short","Detailed","Your preference (how your companion talks)","Memory on","Read replies aloud","Saved in memory","Add","Delete everything","Chats and memory stay on this device. They are sent to Google Gemini to create replies and may be reviewed by people. Don't share secrets.","Sure? Tap again","Type something...","Send","Stop","Thinking...","Hi {u}! I'm {p}, an AI. How are you today?","Can't reach the AI. Check your internet.","Limit reached or sending too fast. Try again later.","Permission to use AI was not given.","Couldn't get a reply. Try again.","Nothing yet.","Enter your name.","This app is for 18+ only.","Voice input doesn't work here. Open in Chrome, or use your keyboard's 🎤."],
+hi:["आपकी बात सुनने और पढ़ाई में साथ देने वाला AI साथी।","आपका नाम","साथी का नाम","साथी की भूमिका","मेरी उम्र 18 या अधिक है","यह AI है, इंसान या थेरेपिस्ट नहीं। गलती कर सकता है।","शुरू करें","नई चैट","सेटिंग्स","हो गया","रूप","फ़ोन जैसा","लाइट","डार्क","भाषा","जवाब की लंबाई","छोटा","विस्तृत","आपकी पसंद (साथी कैसे बात करे)","मेमोरी चालू","जवाब पढ़कर सुनाएँ","मेमोरी में सहेजा हुआ","जोड़ें","सब मिटाएँ","चैट और मेमोरी इसी फ़ोन में रहती हैं। जवाब के लिए Google Gemini को भेजी जाती हैं; लोग उन्हें देख सकते हैं। गुप्त बातें न लिखें।","पक्का? फिर दबाएँ","कुछ लिखें...","भेजें","रोकें","सोच रहा हूँ...","हाय {u}! मैं {p} हूँ, एक AI. आज कैसे हो?","AI से जुड़ नहीं पा रहे। इंटरनेट जाँचें।","सीमा पूरी हुई या बहुत तेज़ भेज रहे हैं। बाद में कोशिश करें।","AI की अनुमति नहीं दी गई।","जवाब नहीं मिला। फिर कोशिश करें।","अभी कुछ नहीं।","अपना नाम लिखें।","यह ऐप केवल 18+ के लिए है।","यहाँ वॉइस इनपुट नहीं चलता। Chrome में खोलें या कीबोर्ड का 🎤 दबाएँ।"],
+ur:["آپ کی بات سننے اور پڑھائی میں مدد کرنے والا AI ساتھی۔","آپ کا نام","ساتھی کا نام","ساتھی کا کردار","میری عمر 18 یا زیادہ ہے","یہ AI ہے، انسان یا تھراپسٹ نہیں۔ غلطی کر سکتا ہے۔","شروع کریں","نئی چیٹ","ترتیبات","ہو گیا","ظاہری شکل","فون جیسا","ہلکا","گہرا","زبان","جواب کی لمبائی","مختصر","تفصیلی","آپ کی پسند (ساتھی کیسے بات کرے)","میموری آن","جواب پڑھ کر سنائیں","میموری میں محفوظ","شامل کریں","سب مٹائیں","چیٹ اور میموری اسی فون میں رہتی ہیں۔ جواب کے لیے Google Gemini کو بھیجی جاتی ہیں؛ لوگ انہیں دیکھ سکتے ہیں۔ راز نہ لکھیں۔","پکا؟ دوبارہ دبائیں","کچھ لکھیں...","بھیجیں","روکیں","سوچ رہا ہوں...","ہائے {u}! میں {p} ہوں، ایک AI۔ آج کیسے ہو؟","AI سے رابطہ نہیں ہو رہا۔ انٹرنیٹ چیک کریں۔","حد پوری ہو گئی یا بہت تیز بھیج رہے ہیں۔ بعد میں کوشش کریں۔","AI کی اجازت نہیں دی گئی۔","جواب نہیں ملا۔ دوبارہ کوشش کریں۔","ابھی کچھ نہیں۔","اپنا نام لکھیں۔","یہ ایپ صرف 18+ کے لیے ہے۔","یہاں وائس ان پٹ نہیں چلتا۔ Chrome میں کھولیں یا کی بورڈ کا 🎤 دبائیں۔"],
+ar:["رفيق ذكاء اصطناعي يستمع إليك ويساعدك في الدراسة.","اسمك","اسم الرفيق","دور الرفيق","عمري 18 سنة أو أكثر","هذا ذكاء اصطناعي، وليس إنسانًا أو معالجًا. قد يخطئ.","ابدأ","محادثة جديدة","الإعدادات","تم","المظهر","حسب الهاتف","فاتح","داكن","اللغة","طول الرد","قصير","مفصل","تفضيلك (كيف يتحدث الرفيق)","الذاكرة مفعلة","اقرأ الردود بصوت","المحفوظ في الذاكرة","إضافة","حذف كل شيء","تبقى المحادثات والذاكرة على هذا الجهاز، وتُرسل إلى Google Gemini لإنشاء الردود وقد يراجعها أشخاص. لا تكتب أسرارًا.","متأكد؟ اضغط مجددًا","اكتب شيئًا...","إرسال","إيقاف","أفكر...","مرحبًا {u}! أنا {p}، ذكاء اصطناعي. كيف حالك اليوم؟","تعذر الاتصال بالذكاء الاصطناعي. تحقق من الإنترنت.","بلغت الحد أو ترسل بسرعة. حاول لاحقًا.","لم يُمنح الإذن باستخدام الذكاء الاصطناعي.","تعذر الحصول على رد. حاول مجددًا.","لا شيء بعد.","اكتب اسمك.","هذا التطبيق للبالغين 18+ فقط.","الإدخال الصوتي لا يعمل هنا. افتح في Chrome أو استخدم 🎤 في لوحة المفاتيح."],
+es:["Un compañero de IA que te escucha y te ayuda a estudiar.","Tu nombre","Nombre del compañero","Papel del compañero","Tengo 18 años o más","Es una IA, no una persona ni un terapeuta. Puede equivocarse.","Empezar","Nuevo chat","Ajustes","Listo","Apariencia","Como el teléfono","Claro","Oscuro","Idioma","Respuestas","Cortas","Detalladas","Tu preferencia (cómo habla tu compañero)","Memoria activada","Leer respuestas en voz alta","Guardado en memoria","Añadir","Borrar todo","Los chats y la memoria quedan en este dispositivo. Se envían a Google Gemini para responder y personas pueden revisarlos. No escribas secretos.","¿Seguro? Toca otra vez","Escribe algo...","Enviar","Parar","Pensando...","¡Hola {u}! Soy {p}, una IA. ¿Cómo estás hoy?","No se puede conectar con la IA. Revisa tu internet.","Límite alcanzado o envías muy rápido. Prueba más tarde.","No se dio permiso para usar la IA.","No llegó la respuesta. Inténtalo de nuevo.","Nada todavía.","Escribe tu nombre.","Esta app es solo para mayores de 18.","La voz no funciona aquí. Abre en Chrome o usa el 🎤 del teclado."]};
+const t=k=>(T[S.code]||T.bn)[KEYS.indexOf(k)];
+const ROLEN={bn:["বন্ধু","প্রেমিকা","প্রেমিক","পড়ার সঙ্গী","বড় ভাই","বড় আপু"],en:["Friend","Girlfriend","Boyfriend","Study partner","Big brother","Big sister"],hi:["दोस्त","गर्लफ्रेंड","बॉयफ्रेंड","पढ़ाई का साथी","बड़ा भाई","बड़ी बहन"],ur:["دوست","گرل فرینڈ","بوائے فرینڈ","پڑھائی کا ساتھی","بڑا بھائی","بڑی بہن"],ar:["صديق","حبيبة","حبيب","رفيق دراسة","أخ أكبر","أخت كبرى"],es:["Amigo","Novia","Novio","Compañero de estudio","Hermano mayor","Hermana mayor"]};
+const CHIPS={bn:["📚 পড়া বুঝাও","❓ কুইজ নাও","💬 মন খারাপ","🗓️ রুটিন"],en:["📚 Explain a lesson","❓ Quiz me","💬 Feeling low","🗓️ Routine"],hi:["📚 पाठ समझाओ","❓ क्विज़ लो","💬 मन उदास है","🗓️ रूटीन"],ur:["📚 سبق سمجھاؤ","❓ کوئز لو","💬 دل اداس ہے","🗓️ روٹین"],ar:["📚 اشرح درسًا","❓ اختبرني","💬 أشعر بالضيق","🗓️ جدول"],es:["📚 Explica una lección","❓ Hazme un quiz","💬 Estoy triste","🗓️ Rutina"]};
+const PROMPTS=["Help me understand a lesson.","Quiz me. Ask the subject first.","I am feeling low and want to talk.","Help me make a study routine."];
+const KEY="samfast1";
+const blank=()=>({ok:false,uname:"",pname:"SAM",role:ROLES[0],theme:"",code:"",voice:false,len:"short",custom:"",memon:true,mem:[],chat:[]});
+let S=blank(),ctl=null;
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+for(const id of["role","srole"])for(const r of ROLES)$(id).add(new Option(r,r));
+for(const[c,[n]]of Object.entries(LANGS)){$("lang").add(new Option(n,c));const b=document.createElement("button");b.textContent=n;b.lang=c;b.style.padding="16px";b.onclick=()=>{S.code=c;save();lang();if(S.ok){draw();show("chat")}else show("start")};$("langs").append(b)}
+function lang(){const c=S.code||"bn";document.documentElement.lang=c;document.documentElement.dir=c==="ur"||c==="ar"?"rtl":"ltr";
+ for(const e of document.querySelectorAll("[data-t]"))e.textContent=t(e.dataset.t);
+ for(const id of["role","srole"])[...$(id).options].forEach((o,i)=>o.text=ROLEN[c][i]);
+ [...$("chips").children].forEach((b,i)=>b.textContent=CHIPS[c][i]);
+ $("note").textContent=""; $("box").placeholder=t("type");$("send").textContent=t("send")}
+function menu(open){$("chips").hidden=!open;$("menu").setAttribute("aria-expanded",open)}
+
+function theme(){S.theme?document.documentElement.dataset.theme=S.theme:delete document.documentElement.dataset.theme}
+function show(id){for(const s of["pick","start","chat","set"])$(s).hidden=s!==id}
+function bubble(role,text){const d=document.createElement("div");d.className="m "+role;d.textContent=text;$("log").append(d);$("log").scrollTop=1e9;return d}
+function draw(){$("title").textContent=S.pname;$("sub").textContent=ROLEN[S.code||"bn"][ROLES.indexOf(S.role)]+" · AI";$("log").textContent="";
+ if(!S.chat.length)bubble("assistant",t("hi").replace("{u}",S.uname).replace("{p}",S.pname));
+ for(const m of S.chat)bubble(m.role,m.content)}
+
+function speak(text){const y=window.speechSynthesis;if(!y)return;y.cancel();const u=new SpeechSynthesisUtterance(text.replace(/\p{Extended_Pictographic}/gu,""));u.lang={bn:"bn-BD",en:"en-US",hi:"hi-IN",ur:"ur-PK",ar:"ar-SA",es:"es-ES"}[S.code||"bn"];y.speak(u)}
+async function send(text,spoken){
+ if(ctl||!text.trim())return;
+ $("note").textContent="";menu(false);window.speechSynthesis?.cancel();
+ const mine=S.chat;mine.push({role:"user",content:text.trim()});save();draw();$("box").value="";
+ const out=bubble("assistant",t("think"));ctl=new AbortController();$("send").textContent=t("stop");
+ try{const r=await fetch("/api/chat",{method:"POST",signal:ctl.signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({uname:S.uname,pname:S.pname,role:ROLES.indexOf(S.role),lang:S.code,len:S.len,custom:S.custom,memon:S.memon,mem:S.memon?S.mem:[],messages:mine.slice(-20)})});
+  if(!r.ok)throw{status:r.status};
+  let {text:a}=await r.json();
+  a=a.replace(/<mem>([\s\S]*?)<\/mem>/g,(_,f)=>{f=f.trim().slice(0,160);if(S.memon&&f&&!S.mem.includes(f)){S.mem.push(f);S.mem=S.mem.slice(-40)}return""}).trim()||"🙂";
+  mine.push({role:"assistant",content:a});out.textContent=a;if(spoken||S.voice)speak(a)}
+ catch(e){out.remove();if(mine.at(-1)?.role==="user")$("box").value=mine.pop().content;
+  if(e.name!=="AbortError")$("note").textContent=t(e.status===429?"rate":e.status?"fail":"noai")}
+ ctl=null;$("send").textContent=t("send");$("log").scrollTop=1e9;save();
+}
+$("form").onsubmit=e=>{e.preventDefault();ctl?ctl.abort():send($("box").value)};
+PROMPTS.forEach(p=>{const b=document.createElement("button");b.type="button";b.onclick=()=>send(p);$("chips").append(b)});
+$("menu").onclick=()=>menu($("chips").hidden);
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;
+$("mic").onclick=()=>{if(rec){rec.stop();return}if(!SR){$("note").textContent=t("nomic");return}
+ window.speechSynthesis?.cancel();let said="";rec=new SR();rec.lang={bn:"bn-BD",en:"en-US",hi:"hi-IN",ur:"ur-PK",ar:"ar-SA",es:"es-ES"}[S.code||"bn"];
+ rec.onresult=e=>{said=[...e.results].map(x=>x[0].transcript).join(" ");$("box").value=said};
+ rec.onerror=()=>{$("note").textContent=t("nomic")};
+ rec.onend=()=>{rec=null;$("mic").classList.remove("on");$("mic").textContent="🎤";if(said)send(said,true)};
+ $("mic").classList.add("on");$("mic").textContent="⏹";rec.start()};
+$("go").onclick=()=>{const n=$("uname").value.trim();if(!n||!$("age").checked){$("serr").textContent=t(!n?"needname":"needage");return}
+ Object.assign(S,{ok:true,uname:n,pname:$("pname").value.trim()||"SAM",role:$("role").value});save();draw();show("chat")};
+$("new").onclick=()=>{ctl?.abort();window.speechSynthesis?.cancel();menu(false);S.chat=[];save();draw()};
+function mems(){$("mem").textContent="";if(!S.mem.length)$("mem").textContent=t("none");S.mem.forEach((m,i)=>{const li=document.createElement("li"),b=document.createElement("button");li.textContent=m;b.textContent="✕";b.setAttribute("aria-label","delete");b.onclick=()=>{S.mem.splice(i,1);save();mems()};li.append(b);$("mem").append(li)})}
+const F={theme:"theme",lang:"code",len:"len",custom:"custom",spname:"pname",srole:"role"};
+for(const[id,k]of Object.entries(F))$(id).oninput=()=>{S[k]=$(id).value||(k==="pname"?"SAM":"");save();theme();if(k==="code")lang()};
+$("memon").onchange=()=>{S.memon=$("memon").checked;save()};
+$("openSet").onclick=()=>{for(const[id,k]of Object.entries(F))$(id).value=S[k];$("memon").checked=S.memon;$("wipe").textContent=t("wipe");$("voice").checked=S.voice;mems();show("set")};
+$("voice").onchange=()=>{S.voice=$("voice").checked;save();if(!S.voice)window.speechSynthesis?.cancel()};
+$("close").onclick=()=>{draw();show("chat")};
+$("memadd").onclick=()=>{const v=$("memin").value.trim();if(v){S.mem.push(v);$("memin").value="";save();mems()}};
+$("wipe").onclick=()=>{if($("wipe").textContent!==t("sure")){$("wipe").textContent=t("sure");return}ctl?.abort();window.speechSynthesis?.cancel();S=blank();save();theme();lang();$("uname").value="";$("age").checked=false;show("pick")};
+
+theme();lang();if(!S.code)show("pick");else if(S.ok){draw();show("chat")}else show("start");
+if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});
+</script>
+</body>
+</html>
