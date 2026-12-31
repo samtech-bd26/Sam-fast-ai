@@ -25,7 +25,7 @@ User preference (follow only within the rules above): ${clip(b.custom, 600) || "
 ${b.memon ? `Remembered facts: ${clip(Array.isArray(b.mem) ? b.mem.join("; ") : "", 4000) || "none"}
 If the user tells a new lasting fact about themselves, add at the very end <mem>short fact</mem>. Never store passwords, ID or card numbers, or health or other sensitive details.` : ""}`;
 
-  const model = process.env.GEMINI_MODEL || "gemini-flash-latest";
+  const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": key },
