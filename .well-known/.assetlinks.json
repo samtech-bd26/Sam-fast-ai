@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.samtech.samfastai",
+        "sha256_cert_fingerprints": ["20:71:79:D1:79:FA:36:2A:1D:AD:01:C5:D8:80:26:91:BC:71:B7:19:D1:BA:22:D7:54:4F:C2:A6:51:FE:AF:2F"]
+      }
+    }]
